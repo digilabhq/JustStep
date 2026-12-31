@@ -1,22 +1,22 @@
-// JustStep Service Worker v3.2.0
+// JustStep Service Worker v3.3.0
 // Strategy:
 //   - Navigations (HTML): network-first, so deploys reach users on the next
 //     load, with cached index.html as the offline fallback.
 //   - Other same-origin GETs: cache-first with background fill.
 //   - Non-GET and cross-origin requests (Firebase etc.) pass through untouched.
-const CACHE_NAME = 'juststep-cache-v3.2.0';
+const CACHE_PREFIX = 'juststep';
+const CACHE_NAME = 'juststep-cache-v3.3.0';
 const OFFLINE_FALLBACK = './index.html';
 const FILES_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
-  './styles.css',
   './icon-192.png',
   './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
-  console.log('Service Worker: Installing v3.2.0');
+  console.log('Service Worker: Installing v3.3.0');
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       // Cache core assets; ignore individual failures (e.g., missing icons)
@@ -27,16 +27,18 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  console.log('Service Worker: Activating v3.2.0');
+  console.log('Service Worker: Activating v3.3.0');
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
+        // Every app on digilabhq.github.io shares one cache list. Only remove
+        // JustStep's own old caches, never another app's offline copy.
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map((key) => {
             console.log('Service Worker: Deleting old cache:', key);
             return caches.delete(key);
-          }
-        })
+          })
       )
     ).then(() => self.clients.claim())
   );
